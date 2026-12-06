@@ -1,0 +1,61 @@
+# Demo pipeline for Pipeline Doctor.
+#
+# This repository fails on purpose (see test/calculator.test.js), so a push
+# produces a real failure report and a real Jira issue.
+#
+# Setup, once:
+#   1. Settings -> Secrets and variables -> Actions -> Variables
+#      PIPELINE_DOCTOR_WEB_TRIGGER_URL = <your web trigger URL>
+#   2. Secrets -> New repository secret
+#      PIPELINE_DOCTOR_SECRET = <the shared secret from Forge>
+#
+# The reporter signs each request (HMAC); the secret is never transmitted.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Two commits of history let the reporter detect changed files.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # No `npm ci`: this demo has no dependencies on purpose, so the pipeline
+      # stays fast and the failure is always the test assertion.
+
+      - name: Run tests
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee ci.log
+
+      # `if: always()` is what makes failures reportable. Without it the report
+      # step is skipped precisely when it is needed.
+      - name: Report to Pipeline Doctor
+        if: always()
+        continue-on-error: true
+        env:
+          PD_WEB_TRIGGER_URL: ${{ vars.PIPELINE_DOCTOR_WEB_TRIGGER_URL }}
+          PD_SECRET: ${{ secrets.PIPELINE_DOCTOR_SECRET }}
+          PD_STATUS: ${{ job.status }}
+          PD_LOG_FILE: ci.log
+          PD_REPO: ${{ github.repository }}
+          PD_PIPELINE: ${{ github.workflow }}
+          PD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          PD_COMMIT: ${{ github.sha }}
+          PD_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/report-ci.mjs

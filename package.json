@@ -1,0 +1,10 @@
+{
+  "name": "pipeline-doctor-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny repository whose test suite fails on purpose, used to demo Pipeline Doctor end to end.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
