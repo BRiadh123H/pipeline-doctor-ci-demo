@@ -28,5 +28,5 @@ test('rounds discounted totals', () => {
   console.error('Error: header Authorization: Bearer demo-token-0123456789abcdef');
   console.error('Error: contact pricing-team@acme.example for access');
 
-  assert.equal(applyDiscount(19.99, 15), 17.01);
+  assert.equal(applyDiscount(19.99, 15), 16.99);
 });
