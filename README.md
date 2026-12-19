@@ -42,19 +42,36 @@ the same issue instead of a new one.
 
 ## Run it on GitHub Actions
 
+From the `ci-demo` root in PowerShell, commit the setup notes and create a new
+**public** GitHub repository. The existing local `main` branch already contains
+the demo's initial commit:
+
 ```powershell
-git init
-git add .
-git commit -m "Demo: failing pipeline for Pipeline Doctor"
-git branch -M main
-git remote add origin https://github.com/<you>/pipeline-doctor-demo.git
+git add .gitignore README.md
+git commit -m "Document public demo setup"
+gh repo create pipeline-doctor-demo --public --source . --remote origin
 git push -u origin main
 ```
 
-Then add the two settings described at the top of `.github/workflows/ci.yml`:
-the web trigger URL as a repository **variable** and the secret as a repository
-**secret**. The first push fails and reports; the Actions run page links back to
-the Jira issue through the run URL.
+Then set these two repository-level Actions values. The first is a public URL,
+so it is a variable; the HMAC signing key is a secret:
+
+| GitHub setting | Name | Value |
+|---|---|---|
+| Actions variable | `PIPELINE_DOCTOR_WEB_TRIGGER_URL` | The URL shown in Pipeline Doctor's Setup tab on the target Jira site |
+| Actions secret | `PIPELINE_DOCTOR_SECRET` | The same shared secret saved in that site's Setup tab |
+
+With GitHub CLI authenticated (`gh auth login`), enter each value at its
+interactive prompt:
+
+```powershell
+gh variable set PIPELINE_DOCTOR_WEB_TRIGGER_URL --repo <OWNER>/pipeline-doctor-demo
+gh secret set PIPELINE_DOCTOR_SECRET --repo <OWNER>/pipeline-doctor-demo
+```
+
+The first push runs the intentionally failing tests and reports the failure;
+the Actions run page links back to the Jira issue. Re-running the same failing
+pipeline adds a comment to that issue instead of creating another one.
 
 ## Demonstrate a recovery
 
